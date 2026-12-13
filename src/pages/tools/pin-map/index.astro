@@ -1,0 +1,144 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+---
+<SiteLayout title="自分だけのピン地図" description="地図をクリックしてピンを立て、自分用の場所リストを作成。ブラウザに保存し、共有リンクやGeoJSONで持ち出せます。">
+  <div class="page-wrap">
+    <div class="breadcrumbs"><a href="/">teluis Tools</a><span>/</span><span>地図を作る</span></div>
+    <header class="page-heading"><span class="eyebrow">MY PIN MAP</span><h1>自分だけのピン地図</h1><p>地図を押して場所を追加。旅の候補や、行ってみたい場所をひとつの地図にまとめましょう。</p></header>
+    <section class="builder" data-builder>
+      <div class="builder-toolbar">
+        <div class="builder-help"><b data-mode>ピンを立ててみましょう</b><span data-total>0件</span></div>
+        <div class="builder-actions">
+          <button class="button" type="button" data-add>＋ ピンを追加</button>
+          <button class="button secondary" type="button" data-share>共有リンク</button>
+          <button class="button secondary" type="button" data-export>GeoJSONを書き出す</button>
+          <button class="button secondary import-button" type="button" data-import>GeoJSONを読み込む</button>
+          <input type="file" accept=".json,.geojson,application/geo+json,application/json" data-file hidden />
+        </div>
+      </div>
+      <div class="builder-layout">
+        <div class="builder-map-wrap"><div class="builder-map" data-map role="application" aria-label="クリックして場所を追加する地図"></div><div class="map-credit">地図データ © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors</div></div>
+        <aside class="editor-panel">
+          <section class="pin-editor" data-editor hidden>
+            <div class="editor-heading"><b>ピンの情報</b><button type="button" data-close aria-label="編集を閉じる">×</button></div>
+            <label>場所の名前<input type="text" maxlength="80" data-name placeholder="例：行ってみたいお店" /></label>
+            <label>メモ<textarea rows="3" maxlength="220" data-note placeholder="営業時間や気になることなど"></textarea></label>
+            <label>カテゴリー<input type="text" maxlength="40" data-category placeholder="例：カフェ、景色" /></label>
+            <label>ピンの色<input type="color" value="#de7854" data-color /></label>
+            <div class="pin-coords" data-coords></div>
+            <div class="editor-buttons"><button class="button" type="button" data-save>保存</button><button class="delete-button" type="button" data-delete>削除</button></div>
+          </section>
+          <div class="pin-list-heading"><b>この地図のスポット</b><span data-list-count>0</span></div>
+          <div class="pin-list" data-list></div>
+          <div class="empty-state" data-empty><span>＋</span><b>ピンを追加すると<br />ここに表示されます</b></div>
+        </aside>
+      </div>
+      <div class="save-notice"><span>⌑</span><p>地図はこのブラウザに自動保存されます。共有リンクを作ると、ピン情報がURLに含まれます。</p></div>
+    </section>
+  </div>
+</SiteLayout>
+
+<script>
+  import L from 'leaflet';
+  import 'leaflet/dist/leaflet.css';
+
+  type Pin = { id:string; name:string; note:string; category:string; latitude:number; longitude:number; color:string };
+  const key = 'teluis-tools-pin-map-v1';
+  const root = document.querySelector<HTMLElement>('[data-builder]');
+  if (root) {
+    const mapElement = root.querySelector<HTMLElement>('[data-map]');
+    const listElement = root.querySelector<HTMLElement>('[data-list]');
+    const editor = root.querySelector<HTMLElement>('[data-editor]');
+    const empty = root.querySelector<HTMLElement>('[data-empty]');
+    const modeLabel = root.querySelector<HTMLElement>('[data-mode]');
+    const totalLabel = root.querySelector<HTMLElement>('[data-total]');
+    const listCount = root.querySelector<HTMLElement>('[data-list-count]');
+    const nameInput = root.querySelector<HTMLInputElement>('[data-name]');
+    const noteInput = root.querySelector<HTMLTextAreaElement>('[data-note]');
+    const categoryInput = root.querySelector<HTMLInputElement>('[data-category]');
+    const colorInput = root.querySelector<HTMLInputElement>('[data-color]');
+    const coords = root.querySelector<HTMLElement>('[data-coords]');
+    const fileInput = root.querySelector<HTMLInputElement>('[data-file]');
+    if (mapElement && listElement && editor && empty && modeLabel && totalLabel && listCount && nameInput && noteInput && categoryInput && colorInput && coords && fileInput) {
+      const decodeShare = (): Pin[] | null => {
+        const match = location.hash.match(/(?:^#|&)map=([^&]+)/);
+        if (!match) return null;
+        try {
+          const decoded = JSON.parse(decodeURIComponent(escape(atob(match[1])))) as Pin[];
+          return Array.isArray(decoded) ? decoded.filter(isPin) : null;
+        } catch { return null; }
+      };
+      function isPin(value: unknown): value is Pin {
+        if (!value || typeof value !== 'object') return false;
+        const pin = value as Partial<Pin>;
+        return typeof pin.name === 'string' && typeof pin.latitude === 'number' && Number.isFinite(pin.latitude) && Math.abs(pin.latitude) <= 90 && typeof pin.longitude === 'number' && Number.isFinite(pin.longitude) && Math.abs(pin.longitude) <= 180;
+      }
+      const shared = decodeShare();
+      let pins: Pin[] = shared ?? (() => { try { const value = JSON.parse(localStorage.getItem(key) ?? '[]'); return Array.isArray(value) ? value.filter(isPin) : []; } catch { return []; } })();
+      let selectedId: string | null = null;
+      let adding = false;
+      const map = L.map(mapElement, { scrollWheelZoom: true }).setView([36.2, 138.3], 5);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+      const layers = L.featureGroup().addTo(map);
+
+      const currentPin = () => pins.find((pin) => pin.id === selectedId);
+      const persist = () => { localStorage.setItem(key, JSON.stringify(pins)); render(); };
+      function render() {
+        layers.clearLayers(); listElement.replaceChildren();
+        pins.forEach((pin) => {
+          const marker = L.circleMarker([pin.latitude,pin.longitude], { radius: selectedId === pin.id ? 10 : 8, color:'#fff', weight:2, fillColor:pin.color, fillOpacity:.95 }).addTo(layers);
+          marker.on('click', () => { adding = false; selectedId = pin.id; render(); openEditor(pin); });
+          const card = document.createElement('button'); card.type='button'; card.className='pin-item';
+          const dot = document.createElement('span'); dot.className='pin-dot'; dot.style.backgroundColor=pin.color;
+          const text = document.createElement('span'); text.className='pin-item-text';
+          const title = document.createElement('b'); title.textContent=pin.name || '名称未設定';
+          const sub = document.createElement('small'); sub.textContent=`${pin.category || 'カテゴリーなし'} · ${pin.latitude.toFixed(4)}, ${pin.longitude.toFixed(4)}`;
+          text.append(title,sub); card.append(dot,text); card.setAttribute('aria-current', String(selectedId===pin.id));
+          card.addEventListener('click', () => { adding=false; selectedId=pin.id; render(); map.flyTo([pin.latitude,pin.longitude],Math.max(12,map.getZoom()),{duration:.4}); openEditor(pin); });
+          listElement.append(card);
+        });
+        totalLabel.textContent=`${pins.length}件`; listCount.textContent=String(pins.length); empty.hidden=pins.length>0;
+        modeLabel.textContent=adding ? '地図をクリックしてピンを追加' : pins.length ? 'ピンを選んで編集できます' : 'ピンを立ててみましょう';
+        if (pins.length) map.invalidateSize();
+      }
+      function openEditor(pin: Pin) { editor.hidden=false; nameInput.value=pin.name; noteInput.value=pin.note; categoryInput.value=pin.category; colorInput.value=pin.color; coords.textContent=`${pin.latitude.toFixed(5)}, ${pin.longitude.toFixed(5)}`; }
+      function closeEditor() { selectedId=null; editor.hidden=true; render(); }
+      map.on('click',(event: L.LeafletMouseEvent) => {
+        if (!adding) { closeEditor(); return; }
+        const point: Pin={ id:crypto.randomUUID?.() ?? `pin-${Date.now()}`, name:'新しいスポット', note:'', category:'', latitude:Number(event.latlng.lat.toFixed(6)), longitude:Number(event.latlng.lng.toFixed(6)), color:'#de7854' };
+        pins.push(point); selectedId=point.id; adding=false; persist(); openEditor(point); nameInput.focus();
+      });
+      root.querySelector('[data-add]')?.addEventListener('click',()=>{ adding=true; selectedId=null; editor.hidden=true; modeLabel.textContent='地図をクリックしてピンを追加'; });
+      root.querySelector('[data-close]')?.addEventListener('click',closeEditor);
+      root.querySelector('[data-save]')?.addEventListener('click',()=>{ const pin=currentPin(); if (!pin) return; pin.name=nameInput.value.trim() || '名称未設定'; pin.note=noteInput.value.trim(); pin.category=categoryInput.value.trim(); pin.color=colorInput.value; persist(); });
+      root.querySelector('[data-delete]')?.addEventListener('click',()=>{ pins=pins.filter((pin)=>pin.id!==selectedId); selectedId=null; editor.hidden=true; persist(); });
+      root.querySelector('[data-share]')?.addEventListener('click',async()=>{ const data=btoa(unescape(encodeURIComponent(JSON.stringify(pins)))); const url=`${location.origin}${location.pathname}#map=${data}`; try { await navigator.clipboard.writeText(url); modeLabel.textContent='共有リンクをコピーしました'; } catch { window.prompt('共有リンクをコピーしてください',url); } });
+      root.querySelector('[data-export]')?.addEventListener('click',()=>{ const geojson={ type:'FeatureCollection', features:pins.map((pin)=>({type:'Feature',geometry:{type:'Point',coordinates:[pin.longitude,pin.latitude]},properties:{id:pin.id,name:pin.name,note:pin.note,category:pin.category,color:pin.color}}))}; const url=URL.createObjectURL(new Blob([JSON.stringify(geojson,null,2)],{type:'application/geo+json'})); const anchor=document.createElement('a'); anchor.href=url; anchor.download='teluis-pin-map.geojson'; anchor.click(); URL.revokeObjectURL(url); });
+      root.querySelector('[data-import]')?.addEventListener('click',()=>fileInput.click());
+      fileInput.addEventListener('change',async()=>{ const file=fileInput.files?.[0]; if(!file) return; try { const parsed=JSON.parse(await file.text()); const features=Array.isArray(parsed.features)?parsed.features:[]; const imported:Pin[]=features.flatMap((feature: {geometry?:{type?:string;coordinates?:number[]};properties?:Partial<Pin>})=>{ if(feature.geometry?.type!=='Point'||!Array.isArray(feature.geometry.coordinates)) return []; const [longitude,latitude]=feature.geometry.coordinates; const properties=feature.properties??{}; const candidate:Pin={id:String(properties.id||`pin-${crypto.randomUUID?.()??Date.now()}`),name:String(properties.name||'名称未設定'),note:String(properties.note||''),category:String(properties.category||''),latitude:Number(latitude),longitude:Number(longitude),color:/^#[0-9a-f]{6}$/i.test(String(properties.color))?String(properties.color):'#de7854'}; return isPin(candidate)?[candidate]:[]; }); pins=imported; selectedId=null; editor.hidden=true; persist(); modeLabel.textContent=`${pins.length}件を読み込みました`; } catch { modeLabel.textContent='GeoJSONを読み込めませんでした'; } finally { fileInput.value=''; } });
+      render();
+      if (pins.length) { const bounds=L.latLngBounds(pins.map(pin=>[pin.latitude,pin.longitude])); if(bounds.isValid()) map.fitBounds(bounds,{padding:[30,30],maxZoom:10}); }
+      window.addEventListener('resize',()=>map.invalidateSize());
+    }
+  }
+</script>
+
+<style>
+  .builder { overflow:hidden; border:1px solid #e4e7e5; border-radius:16px; background:#fff; }
+  .builder-toolbar { padding:13px 15px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; border-bottom:1px solid #ebeeec; }
+  .builder-help { display:grid; gap:4px; color:#40546a; font-size:12px; }.builder-help span { color:#929da8; font-size:10px; }
+  .builder-actions { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }.builder-actions .button { min-height:36px; padding:0 11px; font-size:11px; }
+  .builder-layout { min-height:560px; display:grid; grid-template-columns:minmax(0,1fr) 330px; }
+  .builder-map-wrap { min-width:0; min-height:560px; position:relative; background:#e9edf0; }.builder-map { width:100%; height:100%; min-height:560px; }
+  .map-credit { position:absolute; z-index:400; right:6px; bottom:5px; padding:2px 5px; border-radius:4px; background:#ffffffd9; color:#74808a; font-size:9px; }.map-credit a { color:inherit; }
+  .editor-panel { min-width:0; display:flex; flex-direction:column; border-left:1px solid #e7e9e8; background:#fff; }
+  .pin-editor { padding:15px; border-bottom:1px solid #eceeec; background:#fbfbf9; }.pin-editor[hidden] { display:none; }.editor-heading { display:flex; justify-content:space-between; align-items:center; margin-bottom:11px; color:#34495d; font-size:12px; }.editor-heading button { width:26px; height:26px; border:0; border-radius:8px; background:#eff1ef; color:#657484; font-size:20px; cursor:pointer; }
+  .pin-editor label { display:grid; gap:5px; margin:10px 0; color:#788593; font-size:10px; font-weight:650; }.pin-editor input:not([type=color]), .pin-editor textarea { width:100%; padding:9px 10px; border:1px solid #e0e5e3; border-radius:8px; outline-color:#8ba698; background:#fff; color:#2e4155; font-size:11px; resize:vertical; }.pin-editor input[type=color] { width:48px; height:30px; padding:2px; border:1px solid #e0e5e3; border-radius:7px; background:#fff; }
+  .pin-coords { color:#87939f; font-size:10px; }.editor-buttons { margin-top:11px; display:flex; align-items:center; gap:12px; }.editor-buttons .button { min-height:35px; font-size:11px; }.delete-button { border:0; background:none; color:#bd6856; font-size:11px; cursor:pointer; }
+  .pin-list-heading { padding:15px 16px 12px; display:flex; justify-content:space-between; border-bottom:1px solid #edf0ee; color:#45576b; font-size:12px; }.pin-list-heading span { color:#939da7; }
+  .pin-list { overflow:auto; max-height:300px; }.pin-item { width:100%; padding:12px 14px; display:flex; align-items:flex-start; gap:10px; border:0; border-bottom:1px solid #f0f1ef; background:#fff; text-align:left; cursor:pointer; }.pin-item[aria-current=true], .pin-item:hover { background:#f8f8f5; }.pin-dot { width:11px; height:11px; margin-top:3px; flex:0 0 auto; border:2px solid white; border-radius:50%; box-shadow:0 0 0 1px #ccd3d4; }.pin-item-text { min-width:0; display:grid; gap:4px; }.pin-item-text b { overflow:hidden; color:#40546a; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }.pin-item-text small { color:#929da8; font-size:9px; }
+  .empty-state { min-height:160px; display:grid; place-content:center; justify-items:center; gap:10px; color:#9aa4ac; text-align:center; font-size:10px; line-height:1.7; }.empty-state[hidden] { display:none; }.empty-state span { width:32px; height:32px; display:grid; place-items:center; border-radius:50%; background:#f0f3f0; color:#759280; font-size:19px; }
+  .save-notice { padding:12px 15px; display:flex; gap:10px; align-items:flex-start; border-top:1px solid #edf0ee; background:#fafbf9; color:#87938f; font-size:10px; line-height:1.7; }.save-notice span { color:#6c8d7d; font-size:15px; }.save-notice p { margin:0; }
+  @media(max-width:850px) { .builder-layout { grid-template-columns:minmax(0,1fr); }.builder-map-wrap, .builder-map { min-height:48vh; height:48vh; }.editor-panel { border-left:0; border-top:1px solid #e7e9e8; }.pin-list { max-height:240px; } }
+  @media(max-width:600px) { .builder-toolbar { align-items:flex-start; flex-direction:column; }.builder-actions { width:100%; }.builder-actions .button { flex:1; }.builder-actions .import-button { flex:1.5; }.builder-map-wrap, .builder-map { min-height:390px; height:390px; }.builder-help { grid-template-columns:1fr auto; width:100%; align-items:center; } }
+</style>

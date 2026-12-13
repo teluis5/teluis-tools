@@ -1,0 +1,14 @@
+---
+import DirectoryMapPage from '../../../components/DirectoryMapPage.astro';
+import { softCreams } from '../../../data/soft-cream';
+---
+<DirectoryMapPage
+  title="ご当地ソフトクリームマップ"
+  description="牧場や道の駅で味わえる、その土地ならではのソフトクリームを地図から探せます。"
+  eyebrow="SOFT CREAM MAP"
+  countLabel="牧場・道の駅・観光施設"
+  places={softCreams}
+  center={[36.8, 138.4]}
+  note="掲載は公式施設・観光案内で商品を確認できた初期登録です。提供期間や当日の販売状況は施設へご確認ください。"
+  accent="#6d9f89"
+/>

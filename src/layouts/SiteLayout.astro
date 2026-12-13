@@ -1,0 +1,70 @@
+---
+interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+const pageTitle = title === 'teluis Tools' ? title : `${title} | teluis Tools`;
+const path = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
+const canonical = new URL(path, Astro.site);
+---
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="theme-color" content="#f6f5f1" />
+    <title>{pageTitle}</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="teluis Tools ホーム"><span class="brand-mark">t.</span><span>teluis <b>Tools</b></span></a>
+      <nav aria-label="メインナビゲーション">
+        <a href="/maps/factory-outlets/">直売所マップ</a>
+        <a href="/maps/soft-cream/">ソフトクリーム</a>
+        <a href="/tools/pin-map/">地図を作る</a>
+      </nav>
+    </header>
+    <main><slot /></main>
+    <footer class="site-footer">
+      <a class="brand" href="/"><span class="brand-mark">t.</span><span>teluis <b>Tools</b></span></a>
+      <span>小さな「困った」を、すぐ使える道具に。</span>
+      <a href="https://teluis.com/">teluis.com</a>
+    </footer>
+  </body>
+</html>
+
+<style is:global>
+  :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", sans-serif; color: #202b3c; background: #f6f5f1; font-synthesis: none; }
+  * { box-sizing: border-box; }
+  html { min-width: 320px; scroll-behavior: smooth; }
+  body { margin: 0; min-height: 100vh; }
+  a { color: inherit; }
+  button, input, select, textarea { font: inherit; }
+  .topbar { min-height: 74px; padding: 0 max(24px, calc((100vw - 1240px) / 2)); display: flex; align-items: center; justify-content: space-between; gap: 28px; border-bottom: 1px solid #e8e6df; background: rgba(255,255,255,.88); }
+  .brand { text-decoration: none; display: inline-flex; align-items: center; gap: 10px; color: #24354d; font-weight: 650; letter-spacing: -.03em; }
+  .brand b { color: #66768b; font-weight: 550; }
+  .brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; color: white; background: #26486b; font-size: 17px; letter-spacing: -.08em; }
+  nav { display: flex; flex-wrap: wrap; gap: 26px; }
+  nav a { color: #59687b; text-decoration: none; font-size: 13px; font-weight: 570; }
+  nav a:hover, .site-footer a:hover { color: #e36e48; }
+  main { min-height: calc(100vh - 150px); }
+  .site-footer { max-width: 1240px; margin: 0 auto; padding: 26px 24px 34px; display: flex; align-items: center; gap: 20px; color: #8390a0; font-size: 12px; }
+  .site-footer .brand { margin-right: auto; font-size: 14px; }
+  .site-footer .brand-mark { width: 28px; height: 28px; border-radius: 9px; font-size: 14px; }
+  .site-footer a { text-decoration: none; }
+  .eyebrow { color: #e2784e; font-size: 11px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+  .page-wrap { max-width: 1240px; margin: 0 auto; padding: 38px 24px 76px; }
+  .page-heading { margin: 0 0 26px; }
+  .page-heading h1 { margin: 8px 0 9px; color: #1f3046; font-size: clamp(26px, 4vw, 42px); letter-spacing: -.045em; line-height: 1.16; }
+  .page-heading p { max-width: 680px; margin: 0; color: #697789; font-size: 14px; line-height: 1.8; }
+  .soft-link { color: #51677f; text-decoration-color: #aeb9c4; text-underline-offset: 3px; }
+  .button { min-height: 42px; padding: 0 17px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 11px; background: #294d72; color: #fff; font-size: 13px; font-weight: 650; text-decoration: none; cursor: pointer; }
+  .button:hover { background: #203d5c; }
+  .button.secondary { background: #e8edf2; color: #30445b; }
+  .button.secondary:hover { background: #dde5ec; }
+  @media(max-width:650px) { .topbar { min-height: 64px; padding: 12px 18px; align-items: flex-start; flex-direction: column; gap: 11px; } nav { gap: 15px; } .site-footer { align-items: flex-start; flex-wrap: wrap; } .site-footer .brand { width: 100%; } }
+</style>

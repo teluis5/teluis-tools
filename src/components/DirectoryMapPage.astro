@@ -1,0 +1,38 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import MapExplorer from './MapExplorer.astro';
+import type { MapPlace } from '../data/factory-outlets';
+interface Props {
+  title: string;
+  description: string;
+  eyebrow: string;
+  countLabel: string;
+  places: MapPlace[];
+  center: [number, number];
+  note: string;
+  accent?: string;
+}
+const { title, description, eyebrow, countLabel, places, center, note, accent } = Astro.props;
+---
+<SiteLayout title={title} description={description}>
+  <div class="page-wrap">
+    <div class="breadcrumbs"><a href="/">teluis Tools</a><span>/</span><span>{title}</span></div>
+    <header class="page-heading"><span class="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{description}</p></header>
+    <div class="coverage-line"><span class="coverage-dot"></span><b>初期登録 {places.length}件</b><span>{countLabel}</span><span class="checked">情報確認日 2026年12月14日</span></div>
+    <MapExplorer places={places} center={center} zoom={5} accent={accent} />
+    <section class="data-note"><span class="note-icon">i</span><p>{note} 店舗の移転・休業・品切れは変わるため、訪問前に公式情報をご確認ください。</p></section>
+    <details class="source-details"><summary>掲載スポットと公式情報</summary><ul>{places.map((place) => <li><a href={place.source} target="_blank" rel="noreferrer">{place.name} — {place.prefecture}{place.city}（公式案内）</a><span>確認日 {place.checkedAt}</span></li>)}</ul></details>
+    <p class="data-feedback">各スポットの最新情報は、リンク先の施設公式ページでご確認ください。</p>
+  </div>
+</SiteLayout>
+
+<style>
+  .breadcrumbs { display:flex; align-items:center; gap:9px; margin-bottom:24px; color:#a2aab2; font-size:11px; }
+  .breadcrumbs a { color:#687d90; text-decoration:none; }
+  .coverage-line { margin:-7px 0 14px; display:flex; align-items:center; gap:9px; color:#8793a0; font-size:11px; }
+  .coverage-line b { color:#3e5368; font-size:12px; }.coverage-dot { width:7px; height:7px; border-radius:50%; background:#77a88e; }.checked { margin-left:auto; }
+  .data-note { margin-top:14px; padding:14px 16px; display:flex; align-items:flex-start; gap:10px; border-radius:12px; background:#f0f0eb; color:#77848f; font-size:11px; line-height:1.7; }.data-note p { margin:0; }.note-icon { width:19px; height:19px; display:grid; place-items:center; flex:0 0 auto; border-radius:50%; background:#fff; color:#6b8797; font-size:12px; font-weight:700; }
+  .source-details { margin-top:18px; padding:14px 16px; border:1px solid #e6e8e5; border-radius:12px; background:#fff; color:#536477; font-size:12px; }.source-details summary { cursor:pointer; font-weight:650; }.source-details ul { margin:12px 0 0; padding-left:19px; display:grid; gap:9px; }.source-details li { padding-left:2px; }.source-details a { color:#456b88; }.source-details li span { display:block; margin-top:3px; color:#97a0a8; font-size:10px; }
+  .data-feedback { margin:18px 0 0; color:#9aa3ab; text-align:right; font-size:10px; }.data-feedback a { color:#71879b; }
+  @media(max-width:600px) { .checked { width:100%; margin:0; }.coverage-line { flex-wrap:wrap; gap:7px; }.breadcrumbs { margin-bottom:18px; } }
+</style>

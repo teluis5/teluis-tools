@@ -1,0 +1,109 @@
+---
+import type { MapPlace } from '../data/factory-outlets';
+interface Props { places: MapPlace[]; center: [number, number]; zoom?: number; accent?: string; }
+const { places, center, zoom = 5, accent = '#dc744b' } = Astro.props;
+const serialized = JSON.stringify(places);
+---
+<section class="map-explorer" data-places={serialized} data-center={JSON.stringify(center)} data-zoom={zoom} data-accent={accent}>
+  <div class="map-toolbar">
+    <label class="search-field"><span aria-hidden="true">⌕</span><input type="search" data-search placeholder="スポット・味・地域から探す" aria-label="スポットを検索" /></label>
+    <label class="filter-field"><span>都道府県</span><select data-prefecture aria-label="都道府県で絞り込む"><option value="">すべて</option></select></label>
+    <span class="result-count" data-count></span>
+  </div>
+  <div class="map-layout">
+    <div class="map-canvas" data-map role="application" aria-label="スポットの地図"></div>
+    <div class="place-panel"><div class="panel-title"><b>スポット</b><span data-panel-count></span></div><div class="place-list" data-list></div></div>
+  </div>
+  <p class="map-attribution">地図データ © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors</p>
+</section>
+
+<script>
+  import L from 'leaflet';
+  import 'leaflet/dist/leaflet.css';
+
+  type Place = { id:string; name:string; prefecture:string; city:string; address:string; latitude:number; longitude:number; category:string; highlight:string; hours?:string; source:string; mapQuery:string; checkedAt:string; positionNote?:string };
+  document.querySelectorAll<HTMLElement>('.map-explorer').forEach((root) => {
+    const places = JSON.parse(root.dataset.places ?? '[]') as Place[];
+    const mapEl = root.querySelector<HTMLElement>('[data-map]');
+    const list = root.querySelector<HTMLElement>('[data-list]');
+    const search = root.querySelector<HTMLInputElement>('[data-search]');
+    const prefecture = root.querySelector<HTMLSelectElement>('[data-prefecture]');
+    const count = root.querySelector<HTMLElement>('[data-count]');
+    const panelCount = root.querySelector<HTMLElement>('[data-panel-count]');
+    if (!mapEl || !list || !search || !prefecture || !count || !panelCount) return;
+
+    [...new Set(places.map((place) => place.prefecture))].sort().forEach((name) => {
+      const option = document.createElement('option'); option.value = name; option.textContent = name; prefecture.append(option);
+    });
+    const center = JSON.parse(root.dataset.center ?? '[36.2,138.3]') as [number,number];
+    const map = L.map(mapEl, { scrollWheelZoom: false }).setView(center, Number(root.dataset.zoom ?? 5));
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+    const markers = new Map<string, L.CircleMarker>();
+    const markerLayer = L.featureGroup().addTo(map);
+    const accent = root.dataset.accent ?? '#dc744b';
+    const formatDate = (value: string) => value ? `${value.slice(0,4)}年${Number(value.slice(5,7))}月確認` : '確認日未登録';
+
+    function showPlace(place: Place) {
+      const popup = document.createElement('article'); popup.className = 'map-popup';
+      const title = document.createElement('b'); title.textContent = place.name; popup.append(title);
+      const note = document.createElement('p'); note.textContent = place.highlight; popup.append(note);
+      const address = document.createElement('small'); address.textContent = `${place.prefecture}${place.city} · ${place.category}`; popup.append(address);
+      const external = document.createElement('a'); external.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.mapQuery)}`; external.target = '_blank'; external.rel='noreferrer'; external.textContent = '地図アプリで開く'; popup.append(external);
+      markers.get(place.id)?.bindPopup(popup).openPopup();
+    }
+
+    function render() {
+      const query = search.value.trim().toLocaleLowerCase('ja');
+      const selected = places.filter((place) => (!prefecture.value || place.prefecture === prefecture.value) && (!query || `${place.name} ${place.prefecture} ${place.city} ${place.address} ${place.category} ${place.highlight}`.toLocaleLowerCase('ja').includes(query)));
+      count.textContent = `${selected.length}件`;
+      panelCount.textContent = `${selected.length}件`;
+      markerLayer.clearLayers(); markers.clear(); list.replaceChildren();
+      selected.forEach((place) => {
+        const marker = L.circleMarker([place.latitude, place.longitude], { radius: 8, color: '#fff', weight: 2, fillColor: accent, fillOpacity: .95 });
+        marker.addTo(markerLayer); markers.set(place.id, marker); marker.on('click', () => showPlace(place));
+        const card = document.createElement('button'); card.type = 'button'; card.className = 'place-card';
+        const title = document.createElement('span'); title.className = 'place-name'; title.textContent = place.name;
+        const where = document.createElement('span'); where.className = 'place-location'; where.textContent = `${place.prefecture} · ${place.city}`;
+        const tag = document.createElement('span'); tag.className = 'place-tag'; tag.textContent = place.category;
+        const highlight = document.createElement('span'); highlight.className = 'place-highlight'; highlight.textContent = place.highlight;
+        card.append(title, where, tag, highlight);
+        card.addEventListener('click', () => { map.flyTo([place.latitude, place.longitude], Math.max(map.getZoom(), 12), { duration: .45 }); window.setTimeout(() => showPlace(place), 480); });
+        list.append(card);
+      });
+    }
+    search.addEventListener('input', render); prefecture.addEventListener('change', render); render();
+    if (places.length) map.fitBounds(L.latLngBounds(places.map((place) => [place.latitude, place.longitude])), { padding: [38,38], maxZoom: 6 });
+    window.addEventListener('resize', () => map.invalidateSize());
+  });
+</script>
+
+<style>
+  .map-explorer { --map-accent: #dc744b; }
+  .map-toolbar { display:flex; gap:12px; align-items:end; flex-wrap:wrap; padding:14px; border:1px solid #e5e8e8; border-radius:16px 16px 0 0; background:#fff; }
+  .search-field { min-width:240px; flex:1; display:flex; align-items:center; gap:9px; height:42px; padding:0 12px; border:1px solid #e2e7e9; border-radius:10px; background:#fafbfb; color:#8491a0; }
+  .search-field span { font-size:21px; }
+  .search-field input { width:100%; border:0; outline:0; background:transparent; color:#24354d; font-size:13px; }
+  .filter-field { display:grid; gap:4px; color:#8993a0; font-size:10px; font-weight:650; }
+  .filter-field select { height:42px; min-width:132px; padding:0 11px; border:1px solid #e2e7e9; border-radius:10px; color:#35475a; background:#fff; font-size:12px; }
+  .result-count { min-width:38px; padding:11px 0; color:#6f7c8a; font-size:12px; text-align:right; }
+  .map-layout { display:grid; grid-template-columns:minmax(0,1fr) 340px; height:min(660px,70vh); min-height:480px; overflow:hidden; border:1px solid #e5e8e8; border-top:0; border-radius:0 0 16px 16px; background:#fff; }
+  .map-canvas { min-width:0; z-index:0; background:#e9edf0; }
+  .place-panel { display:flex; flex-direction:column; min-width:0; border-left:1px solid #e7e9e8; background:#fff; }
+  .panel-title { padding:17px 18px 13px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #edf0ee; color:#33455a; font-size:13px; }
+  .panel-title span { color:#8d99a6; font-size:11px; }
+  .place-list { overflow-y:auto; overscroll-behavior:contain; }
+  .place-card { width:100%; padding:15px 18px 17px; display:grid; grid-template-columns:1fr auto; gap:5px 8px; border:0; border-bottom:1px solid #eff0ed; background:#fff; text-align:left; cursor:pointer; }
+  .place-card:hover { background:#faf9f5; }
+  .place-name { grid-column:1/-1; color:#293b50; font-size:13px; font-weight:700; }
+  .place-location { color:#8792a0; font-size:10px; }
+  .place-tag { color:#9c613e; font-size:10px; }
+  .place-highlight { grid-column:1/-1; color:#657284; font-size:11px; line-height:1.6; }
+  .map-attribution { margin:8px 0 0; color:#9aa2ac; font-size:10px; text-align:right; }
+  .map-attribution a { color:inherit; }
+  .map-popup { min-width:190px; display:grid; gap:7px; color:#25364a; }
+  .map-popup b { font-size:13px; }
+  .map-popup p { margin:0; color:#647284; font-size:11px; line-height:1.6; }
+  .map-popup small { color:#8792a0; font-size:10px; }
+  .map-popup a { color:#315d82; font-size:11px; font-weight:650; text-decoration:none; }
+  @media(max-width:780px) { .map-layout { grid-template-columns:minmax(0,1fr); height:auto; min-height:0; } .map-canvas { height:52vh; min-height:350px; } .place-panel { max-height:350px; border-left:0; border-top:1px solid #e7e9e8; } }
+</style>

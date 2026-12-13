@@ -1,0 +1,14 @@
+---
+import DirectoryMapPage from '../../../components/DirectoryMapPage.astro';
+import { factoryOutlets } from '../../../data/factory-outlets';
+---
+<DirectoryMapPage
+  title="工場直売所マップ"
+  description="食品メーカーの工場直売店やアウトレットを地図で探せます。住所、販売品の特徴、公式案内をまとめました。"
+  eyebrow="FACTORY OUTLETS"
+  countLabel="食品メーカー直営・工場併設の販売所"
+  places={factoryOutlets}
+  center={[37.2, 138.7]}
+  note="掲載は公式情報を確認した初期登録です。全国の工場直売所を網羅した一覧ではありません。営業時間や特売日は店舗ごとに異なります。"
+  accent="#d8764e"
+/>

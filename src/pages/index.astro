@@ -1,0 +1,61 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+const tools = [
+  { icon: '↗', label: '地図・おでかけ', title: '工場直売所マップ', description: '全国の食品工場直売店を地図から探す。限定品や工場見学の情報も。', href: '/maps/factory-outlets/', color: 'orange', status: '試験公開', count: '5スポット' },
+  { icon: '✳', label: '地図・おでかけ', title: 'ご当地ソフトクリーム', description: '牧場や観光地の、その土地らしいソフトクリームを探す。', href: '/maps/soft-cream/', color: 'blue', status: '試験公開', count: '5スポット' },
+  { icon: '＋', label: '地図をつくる', title: '自分だけのピン地図', description: '地図をクリックして場所を追加。保存して、リンクやGeoJSONで共有。', href: '/tools/pin-map/', color: 'green', status: '使えます', count: '登録不要' },
+];
+---
+<SiteLayout title="teluis Tools" description="地図や旅行を便利にする、登録不要の無料ツール。工場直売所やご当地ソフトを探し、自分のピン地図も作れます。">
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="hero-copy"><span class="eyebrow">Small tools, good finds</span><h1>ちょっと知りたいを、<br /><span>すぐ見つける。</span></h1><p>地図から見つけるおでかけ先と、<br class="mobile-break" />さっと使える無料ツール。</p><a href="#tools" class="hero-link">ツールを見る <span>↓</span></a></div>
+      <div class="hero-art" aria-hidden="true"><div class="map-grid"></div><span class="map-road road-one"></span><span class="map-road road-two"></span><span class="map-pin pin-a">🍦</span><span class="map-pin pin-b">🥨</span><span class="map-pin pin-c">＋</span><span class="map-label label-a">近くのおいしいもの</span><span class="map-label label-b">週末のよりみち</span><span class="art-spark spark-one">✳</span><span class="art-spark spark-two">✳</span></div>
+      <div class="hero-caption">地図をタップして、<b>気になる場所へ。</b></div>
+    </div>
+  </section>
+  <section class="tools-section" id="tools">
+    <div class="section-head"><div><span class="eyebrow">TOOLS</span><h2>使える道具</h2></div><span class="tool-count">公開中 <b>3</b> ツール</span></div>
+    <div class="tool-grid">
+      {tools.map((tool) => <a class="tool-card" href={tool.href}><div class="card-top"><span class={`tool-icon ${tool.color}`}>{tool.icon}</span><span class="tool-status">{tool.status}</span></div><span class="tool-category">{tool.label}</span><h3>{tool.title}</h3><p>{tool.description}</p><div class="card-bottom"><span>{tool.count}</span><span class="arrow">↗</span></div></a>)}
+    </div>
+  </section>
+  <section class="privacy-note"><span class="privacy-icon">⌑</span><div><b>登録せずにすぐ使えます</b><p>自分で作ったピン地図は、まずこのブラウザに保存。地図の共有は自分でリンクをコピーできます。</p></div></section>
+</SiteLayout>
+
+<style>
+  .hero { padding:36px 24px 16px; }
+  .hero-inner { max-width:1192px; min-height:350px; margin:0 auto; position:relative; overflow:hidden; display:grid; grid-template-columns:1fr .95fr; align-items:center; border-radius:26px; background:#eaf0ed; }
+  .hero-copy { padding:46px 0 52px 60px; position:relative; z-index:2; }
+  .hero-copy h1 { margin:15px 0 14px; color:#20354b; font-size:clamp(37px,5.6vw,66px); font-weight:760; letter-spacing:-.065em; line-height:1.15; }
+  .hero-copy h1 span { color:#e4764e; }
+  .hero-copy p { margin:0; color:#66788a; font-size:15px; line-height:1.8; }
+  .hero-link { margin-top:25px; display:inline-flex; align-items:center; gap:15px; color:#355977; font-size:13px; font-weight:700; text-decoration:none; }
+  .hero-link span { display:grid; place-items:center; width:27px; height:27px; border-radius:50%; background:#fff; }
+  .hero-art { height:100%; min-height:320px; position:relative; overflow:hidden; background:#dae8e5; }
+  .map-grid { position:absolute; inset:-40px; opacity:.43; background-image:linear-gradient(26deg,transparent 46%,#fff 47%,#fff 49%,transparent 50%),linear-gradient(91deg,transparent 43%,#fff 44%,#fff 47%,transparent 48%),linear-gradient(150deg,transparent 52%,#fff 53%,#fff 55%,transparent 56%); background-size:170px 140px,190px 180px,210px 170px; transform:rotate(-8deg) scale(1.1); }
+  .map-road { position:absolute; height:23px; border:6px solid #fff; border-left:0; border-right:0; border-radius:50%; opacity:.9; transform:rotate(-24deg); }
+  .road-one { width:125%; left:-10%; top:47%; }
+  .road-two { width:90%; left:24%; top:36%; transform:rotate(49deg); }
+  .map-pin { position:absolute; z-index:2; width:54px; height:54px; display:grid; place-items:center; border:5px solid rgba(255,255,255,.92); border-radius:50% 50% 50% 8px; box-shadow:0 9px 24px #35514b36; transform:rotate(-45deg); font-size:21px; }
+  .map-pin::first-letter { transform:rotate(45deg); }
+  .pin-a { top:23%; left:43%; background:#f7a978; } .pin-b { top:54%; left:68%; background:#88b5a2; } .pin-c { top:64%; left:25%; background:#85a5c6; color:#fff; font-size:25px; }
+  .map-label { position:absolute; padding:9px 12px; border:1px solid #fff9; border-radius:9px; background:#fffffff0; color:#566777; box-shadow:0 5px 18px #27403b12; font-size:10px; font-weight:620; }
+  .label-a { top:19%; left:56%; } .label-b { top:69%; left:52%; }
+  .art-spark { position:absolute; color:#f5a876; font-size:25px; } .spark-one { top:18%; left:22%; } .spark-two { right:11%; bottom:20%; color:#83a997; }
+  .hero-caption { position:absolute; right:34px; bottom:20px; z-index:2; color:#81918f; font-size:10px; }.hero-caption b { color:#56746b; }
+  .tools-section { max-width:1240px; margin:0 auto; padding:42px 24px 58px; }
+  .section-head { display:flex; justify-content:space-between; align-items:end; margin-bottom:18px; }
+  .section-head h2 { margin:6px 0 0; color:#26384d; font-size:24px; letter-spacing:-.04em; }
+  .tool-count { color:#909ba6; font-size:12px; }.tool-count b { color:#344a60; }
+  .tool-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:15px; }
+  .tool-card { padding:19px; display:flex; flex-direction:column; min-height:230px; border:1px solid #e6e6e1; border-radius:17px; background:#fff; text-decoration:none; transition:transform .18s ease, box-shadow .18s ease; }
+  .tool-card:hover { transform:translateY(-3px); box-shadow:0 14px 30px #32405512; }
+  .card-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:17px; }.tool-icon { width:38px; height:38px; display:grid; place-items:center; border-radius:13px; font-size:19px; }.tool-icon.orange { background:#fff0e8; color:#dc754b; }.tool-icon.blue { background:#eaf1f8; color:#587da4; }.tool-icon.green { background:#e8f2ed; color:#56836c; }
+  .tool-status { color:#7c8995; font-size:10px; }.tool-category { color:#9aa3ab; font-size:10px; letter-spacing:.05em; }.tool-card h3 { margin:4px 0 7px; color:#283a50; font-size:16px; letter-spacing:-.025em; }.tool-card p { margin:0; color:#728092; font-size:12px; line-height:1.75; }
+  .card-bottom { margin-top:auto; padding-top:17px; display:flex; justify-content:space-between; align-items:center; color:#9aa3ab; font-size:10px; }.arrow { color:#6c8194; font-size:17px; }
+  .privacy-note { max-width:1192px; margin:0 auto 52px; padding:20px 24px; display:flex; gap:14px; align-items:center; border-radius:14px; background:#eef0eb; }.privacy-icon { width:32px; height:32px; display:grid; place-items:center; flex:0 0 auto; border-radius:10px; background:#fff; color:#5a7c70; font-size:18px; }.privacy-note b { color:#485c5b; font-size:12px; }.privacy-note p { margin:4px 0 0; color:#84918d; font-size:11px; line-height:1.6; }
+  .mobile-break { display:none; }
+  @media(max-width:850px) { .hero-inner { grid-template-columns:1fr .75fr; min-height:320px; }.hero-copy { padding-left:34px; }.hero-art { min-height:300px; }.tool-grid { grid-template-columns:repeat(2,1fr); }.privacy-note { margin-left:24px; margin-right:24px; } }
+  @media(max-width:600px) { .hero { padding:20px 14px 8px; }.hero-inner { min-height:505px; grid-template-columns:1fr; grid-template-rows:auto 1fr; }.hero-copy { padding:33px 26px 16px; }.hero-copy h1 { font-size:44px; }.hero-copy p { font-size:13px; }.mobile-break { display:block; }.hero-link { margin-top:17px; }.hero-art { min-height:235px; }.hero-caption { right:21px; bottom:13px; }.pin-a { top:20%; left:38%; }.pin-b { top:45%; left:72%; }.pin-c { top:57%; left:18%; }.label-a { top:17%; left:51%; }.label-b { top:63%; left:49%; }.tools-section { padding:36px 16px 42px; }.section-head h2 { font-size:21px; }.tool-grid { grid-template-columns:1fr; gap:10px; }.tool-card { min-height:200px; }.privacy-note { margin:0 16px 40px; padding:16px; align-items:flex-start; } }
+</style>
