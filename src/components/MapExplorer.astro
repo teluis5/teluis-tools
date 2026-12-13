@@ -8,6 +8,7 @@ const serialized = JSON.stringify(places);
   <div class="map-toolbar">
     <label class="search-field"><span aria-hidden="true">⌕</span><input type="search" data-search placeholder="スポット・味・地域から探す" aria-label="スポットを検索" /></label>
     <label class="filter-field"><span>都道府県</span><select data-prefecture aria-label="都道府県で絞り込む"><option value="">すべて</option></select></label>
+    <label class="filter-field"><span>カテゴリ</span><select data-category aria-label="カテゴリで絞り込む"><option value="">すべて</option></select></label>
     <span class="result-count" data-count></span>
   </div>
   <div class="map-layout">
@@ -28,12 +29,16 @@ const serialized = JSON.stringify(places);
     const list = root.querySelector<HTMLElement>('[data-list]');
     const search = root.querySelector<HTMLInputElement>('[data-search]');
     const prefecture = root.querySelector<HTMLSelectElement>('[data-prefecture]');
+    const category = root.querySelector<HTMLSelectElement>('[data-category]');
     const count = root.querySelector<HTMLElement>('[data-count]');
     const panelCount = root.querySelector<HTMLElement>('[data-panel-count]');
-    if (!mapEl || !list || !search || !prefecture || !count || !panelCount) return;
+    if (!mapEl || !list || !search || !prefecture || !category || !count || !panelCount) return;
 
     [...new Set(places.map((place) => place.prefecture))].sort().forEach((name) => {
       const option = document.createElement('option'); option.value = name; option.textContent = name; prefecture.append(option);
+    });
+    [...new Set(places.map((place) => place.category))].sort().forEach((name) => {
+      const option = document.createElement('option'); option.value = name; option.textContent = name; category.append(option);
     });
     const center = JSON.parse(root.dataset.center ?? '[36.2,138.3]') as [number,number];
     const map = L.map(mapEl, { scrollWheelZoom: false }).setView(center, Number(root.dataset.zoom ?? 5));
@@ -56,7 +61,7 @@ const serialized = JSON.stringify(places);
 
     function render() {
       const query = search.value.trim().toLocaleLowerCase('ja');
-      const selected = places.filter((place) => (!prefecture.value || place.prefecture === prefecture.value) && (!query || `${place.name} ${place.prefecture} ${place.city} ${place.address} ${place.category} ${place.highlight}`.toLocaleLowerCase('ja').includes(query)));
+      const selected = places.filter((place) => (!prefecture.value || place.prefecture === prefecture.value) && (!category.value || place.category === category.value) && (!query || `${place.name} ${place.prefecture} ${place.city} ${place.address} ${place.category} ${place.highlight}`.toLocaleLowerCase('ja').includes(query)));
       count.textContent = `${selected.length}件`;
       panelCount.textContent = `${selected.length}件`;
       markerLayer.clearLayers(); markers.clear(); list.replaceChildren();
@@ -75,7 +80,7 @@ const serialized = JSON.stringify(places);
         list.append(card);
       });
     }
-    search.addEventListener('input', render); prefecture.addEventListener('change', render); render();
+    search.addEventListener('input', render); prefecture.addEventListener('change', render); category.addEventListener('change', render); render();
     if (places.length) map.fitBounds(L.latLngBounds(places.map((place) => [place.latitude, place.longitude])), { padding: [38,38], maxZoom: 6 });
     window.addEventListener('resize', () => map.invalidateSize());
   });
