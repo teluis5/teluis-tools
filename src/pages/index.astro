@@ -1,8 +1,10 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
+import { factoryOutlets } from '../data/factory-outlets';
+import { softCreams } from '../data/soft-cream';
 const tools = [
-  { icon: '↗', label: '地図・おでかけ', title: '工場直売所マップ', description: '全国の食品工場直売店を地図から探す。限定品や工場見学の情報も。', href: '/maps/factory-outlets/', color: 'orange', status: '試験公開', count: '5スポット' },
-  { icon: '✳', label: '地図・おでかけ', title: 'ご当地ソフトクリーム', description: '牧場や観光地の、その土地らしいソフトクリームを探す。', href: '/maps/soft-cream/', color: 'blue', status: '試験公開', count: '5スポット' },
+  { icon: '↗', label: '地図・おでかけ', title: '工場直売所マップ', description: '全国の食品工場直売店を地図から探す。限定品や工場見学の情報も。', href: '/maps/factory-outlets/', color: 'orange', status: '試験公開', count: `${factoryOutlets.length}スポット` },
+  { icon: '✳', label: '地図・おでかけ', title: 'ご当地ソフトクリーム', description: '牧場や観光地の、その土地らしいソフトクリームを探す。', href: '/maps/soft-cream/', color: 'blue', status: '試験公開', count: `${softCreams.length}スポット` },
   { icon: '＋', label: '地図をつくる', title: '自分だけのピン地図', description: '地図をクリックして場所を追加。保存して、リンクやGeoJSONで共有。', href: '/tools/pin-map/', color: 'green', status: '使えます', count: '登録不要' },
 ];
 ---

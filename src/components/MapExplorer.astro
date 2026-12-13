@@ -48,6 +48,8 @@ const serialized = JSON.stringify(places);
       const title = document.createElement('b'); title.textContent = place.name; popup.append(title);
       const note = document.createElement('p'); note.textContent = place.highlight; popup.append(note);
       const address = document.createElement('small'); address.textContent = `${place.prefecture}${place.city} · ${place.category}`; popup.append(address);
+      if (place.hours) { const hours = document.createElement('small'); hours.className = 'map-hours-note'; hours.textContent = place.hours; popup.append(hours); }
+      if (place.positionNote) { const positionNote = document.createElement('small'); positionNote.className = 'map-position-note'; positionNote.textContent = place.positionNote; popup.append(positionNote); }
       const external = document.createElement('a'); external.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.mapQuery)}`; external.target = '_blank'; external.rel='noreferrer'; external.textContent = '地図アプリで開く'; popup.append(external);
       markers.get(place.id)?.bindPopup(popup).openPopup();
     }
@@ -67,6 +69,8 @@ const serialized = JSON.stringify(places);
         const tag = document.createElement('span'); tag.className = 'place-tag'; tag.textContent = place.category;
         const highlight = document.createElement('span'); highlight.className = 'place-highlight'; highlight.textContent = place.highlight;
         card.append(title, where, tag, highlight);
+        if (place.hours) { const hours = document.createElement('span'); hours.className = 'place-hours-note'; hours.textContent = place.hours; card.append(hours); }
+        if (place.positionNote) { const positionNote = document.createElement('span'); positionNote.className = 'place-position-note'; positionNote.textContent = place.positionNote; card.append(positionNote); }
         card.addEventListener('click', () => { map.flyTo([place.latitude, place.longitude], Math.max(map.getZoom(), 12), { duration: .45 }); window.setTimeout(() => showPlace(place), 480); });
         list.append(card);
       });
@@ -98,12 +102,16 @@ const serialized = JSON.stringify(places);
   .place-location { color:#8792a0; font-size:10px; }
   .place-tag { color:#9c613e; font-size:10px; }
   .place-highlight { grid-column:1/-1; color:#657284; font-size:11px; line-height:1.6; }
+  .place-hours-note { grid-column:1/-1; color:#776c55; font-size:10px; line-height:1.4; }
+  .place-position-note { grid-column:1/-1; color:#9a7863; font-size:10px; line-height:1.4; }
   .map-attribution { margin:8px 0 0; color:#9aa2ac; font-size:10px; text-align:right; }
   .map-attribution a { color:inherit; }
   .map-popup { min-width:190px; display:grid; gap:7px; color:#25364a; }
   .map-popup b { font-size:13px; }
   .map-popup p { margin:0; color:#647284; font-size:11px; line-height:1.6; }
   .map-popup small { color:#8792a0; font-size:10px; }
+  .map-popup .map-hours-note { color:#776c55; }
+  .map-popup .map-position-note { color:#9a7863; }
   .map-popup a { color:#315d82; font-size:11px; font-weight:650; text-decoration:none; }
   @media(max-width:780px) { .map-layout { grid-template-columns:minmax(0,1fr); height:auto; min-height:0; } .map-canvas { height:52vh; min-height:350px; } .place-panel { max-height:350px; border-left:0; border-top:1px solid #e7e9e8; } }
 </style>

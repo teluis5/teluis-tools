@@ -13,16 +13,20 @@ interface Props {
   accent?: string;
 }
 const { title, description, eyebrow, countLabel, places, center, note, accent } = Astro.props;
+const latestCheckedAt = places.reduce((latest, place) => place.checkedAt > latest ? place.checkedAt : latest, '');
+const checkedDate = latestCheckedAt
+  ? `${latestCheckedAt.slice(0, 4)}年${Number(latestCheckedAt.slice(5, 7))}月${Number(latestCheckedAt.slice(8, 10))}日`
+  : '未確認';
 ---
 <SiteLayout title={title} description={description}>
   <div class="page-wrap">
     <div class="breadcrumbs"><a href="/">teluis Tools</a><span>/</span><span>{title}</span></div>
     <header class="page-heading"><span class="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{description}</p></header>
-    <div class="coverage-line"><span class="coverage-dot"></span><b>初期登録 {places.length}件</b><span>{countLabel}</span><span class="checked">情報確認日 2026年12月14日</span></div>
+    <div class="coverage-line"><span class="coverage-dot"></span><b>掲載 {places.length}件</b><span>{countLabel}</span><span class="checked">情報確認日 {checkedDate}</span></div>
     <MapExplorer places={places} center={center} zoom={5} accent={accent} />
-    <section class="data-note"><span class="note-icon">i</span><p>{note} 店舗の移転・休業・品切れは変わるため、訪問前に公式情報をご確認ください。</p></section>
-    <details class="source-details"><summary>掲載スポットと公式情報</summary><ul>{places.map((place) => <li><a href={place.source} target="_blank" rel="noreferrer">{place.name} — {place.prefecture}{place.city}（公式案内）</a><span>確認日 {place.checkedAt}</span></li>)}</ul></details>
-    <p class="data-feedback">各スポットの最新情報は、リンク先の施設公式ページでご確認ください。</p>
+    <section class="data-note"><span class="note-icon">i</span><p>{note} 営業や商品の取扱状況は変わるため、訪問前に掲載元や店舗の最新案内をご確認ください。</p></section>
+    <details class="source-details"><summary>掲載スポット・情報元</summary><ul>{places.map((place) => <li><a href={place.source} target="_blank" rel="noreferrer">{place.name} — {place.prefecture}{place.city}（案内ページ）</a><span>確認日 {place.checkedAt}</span></li>)}</ul></details>
+    <p class="data-feedback">各スポットの最新情報は、掲載元や施設・店舗の案内でご確認ください。</p>
   </div>
 </SiteLayout>
 
